@@ -9,13 +9,14 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.dependencies
+import org.gradle.kotlin.dsl.register
 import org.gradle.kotlin.dsl.withType
 
 /**
  * Apply on each Android module. Configures detekt and, once AGP is applied, Android Lint.
  *
- * Overrides on top of detekt's defaults live in `config/detekt/detekt.yml`, Android Lint issue severities in
- * `config/lint/lint.xml`. Formatting rules are left to Spotless/ktlint.
+ * Defaults are bundled in the plugin. Projects can add their own `config/detekt/detekt.yml` (layered on top of the
+ * bundled detekt config) and `config/lint/lint.xml`. Formatting rules are left to Spotless/ktlint.
  */
 class LintAndroidPlugin : Plugin<Project> {
     override fun apply(target: Project) {
@@ -40,9 +41,19 @@ class LintAndroidPlugin : Plugin<Project> {
     private fun Project.configureDetekt() {
         pluginManager.apply("dev.detekt")
 
+        val bundledConfig = tasks.register<WriteBundledConfigTask>("writeBundledDetektConfig") {
+            content.set(readBundledConfig("detekt.yml"))
+            outputFile.set(layout.buildDirectory.file("lint-conventions/detekt.yml"))
+        }
+        // Optional, and read at execution time so adding or removing it needs no reconfiguration
+        val projectConfig = objects.fileCollection()
+            .from(rootConfigFile("detekt/detekt.yml"))
+            .filter { it.isFile }
+
         extensions.configure<DetektExtension> {
             buildUponDefaultConfig.set(true)
-            config.setFrom(rootConfigFile("detekt/detekt.yml"))
+            // Later files override earlier ones
+            config.setFrom(bundledConfig.flatMap { it.outputFile }, projectConfig)
             parallel.set(true)
         }
 
@@ -61,9 +72,16 @@ class LintAndroidPlugin : Plugin<Project> {
     }
 
     private fun Project.configureAndroidLint(lint: Lint) {
-        lint.lintConfig = rootConfigFile("lint/lint.xml")
         lint.abortOnError = true
         lint.warningsAsErrors = true
+        // Version-freshness checks depend on what was released today, not on the code, so with warningsAsErrors
+        // they would break unrelated builds. Dependency updates are handled separately.
+        lint.disable += setOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable", "OldTargetApi")
+
+        val projectConfig = rootConfigFile("lint/lint.xml")
+        if (projectConfig.isFile) {
+            lint.lintConfig = projectConfig
+        }
     }
 
     private fun Project.rootConfigFile(path: String) =

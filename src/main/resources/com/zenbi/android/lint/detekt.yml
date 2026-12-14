@@ -1,0 +1,28 @@
+# Bundled overrides on top of detekt's default config (buildUponDefaultConfig = true).
+# A project's own `config/detekt/detekt.yml` is layered on top of this file and wins on conflicts.
+# Formatting is owned by Spotless/ktlint (.editorconfig); style rules that overlap with it are disabled here.
+
+style:
+  MaxLineLength:
+    active: false
+  NewLineAtEndOfFile:
+    active: false
+  WildcardImport:
+    active: false
+  TrailingWhitespace:
+    active: false
+  UnusedPrivateFunction:
+    # Previews are only referenced by tooling (reported under type resolution)
+    ignoreAnnotated: ['Preview']
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+
+complexity:
+  LongParameterList:
+    # Composables routinely take many optional parameters (modifier, colors, slots...)
+    ignoreDefaultParameters: true
+    ignoreAnnotated: ['Composable']
+  LongMethod:
+    ignoreAnnotated: ['Preview']
