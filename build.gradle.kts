@@ -1,9 +1,10 @@
 plugins {
     `kotlin-dsl`
+    alias(libs.plugins.maven.publish)
 }
 
 group = "io.github.myntvn"
-version = "0.1.0-SNAPSHOT"
+version = "0.1.0"
 
 dependencies {
     // The consuming project brings its own AGP
@@ -57,6 +58,38 @@ gradlePlugin {
         register("lintAndroid") {
             id = "io.github.myntvn.lint.android"
             implementationClass = "com.zenbi.android.lint.LintAndroidPlugin"
+        }
+    }
+}
+
+// Credentials and signing key are read from ~/.gradle/gradle.properties, never from this repo
+mavenPublishing {
+    publishToMavenCentral()
+    signAllPublications()
+
+    pom {
+        name = "Android Lint Conventions"
+        description = "Gradle plugins that set up Spotless (ktlint), detekt and Android Lint for Android projects."
+        inceptionYear = "2026"
+        url = "https://github.com/myntvn/android-lint-conventions"
+        licenses {
+            license {
+                name = "MIT License"
+                url = "https://opensource.org/licenses/MIT"
+                distribution = "repo"
+            }
+        }
+        developers {
+            developer {
+                id = "myntvn"
+                name = "Nguyen Thien My"
+                url = "https://github.com/myntvn"
+            }
+        }
+        scm {
+            url = "https://github.com/myntvn/android-lint-conventions"
+            connection = "scm:git:git://github.com/myntvn/android-lint-conventions.git"
+            developerConnection = "scm:git:ssh://git@github.com/myntvn/android-lint-conventions.git"
         }
     }
 }
